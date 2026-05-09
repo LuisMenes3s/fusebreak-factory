@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fusebreak Factory</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="gameShell">
+    <canvas id="gameCanvas" width="1280" height="720" aria-label="Fusebreak Factory game canvas"></canvas>
+
+    <section id="accountPanel" class="account-panel hidden">
+      <div class="account-topline">
+        <strong id="accountStatus">Offline prototype</strong>
+        <span id="socketStatus">Realtime disabled</span>
+      </div>
+
+      <div id="authForms" class="auth-grid">
+        <form id="loginForm" class="auth-card">
+          <h2>Login</h2>
+          <input name="email" autocomplete="username" placeholder="Email or nickname" required>
+          <input name="password" autocomplete="current-password" placeholder="Password" type="password" required>
+          <button type="submit">Login</button>
+        </form>
+
+        <form id="registerForm" class="auth-card">
+          <h2>Register</h2>
+          <input name="nickname" autocomplete="nickname" placeholder="Nickname" required minlength="3" maxlength="18">
+          <input name="email" autocomplete="email" placeholder="Email" type="email" required>
+          <input name="password" autocomplete="new-password" placeholder="Password" type="password" required minlength="8">
+          <button type="submit">Create Account</button>
+        </form>
+      </div>
+
+      <div id="onlineShell" class="online-shell hidden">
+        <nav class="menu-tabs" aria-label="Online menu">
+          <button type="button" data-view="profile" class="active">Profile</button>
+          <button type="button" data-view="matchmaking">Matchmaking</button>
+          <button type="button" data-view="friends">Friends</button>
+          <button type="button" data-view="clan">Clan</button>
+          <button type="button" data-view="room">Room</button>
+          <button type="button" data-view="store">Store</button>
+          <button type="button" data-view="inventory">Inventory</button>
+          <button type="button" data-view="leaderboard">Leaderboard</button>
+          <button type="button" data-view="settings">Settings</button>
+        </nav>
+
+        <section class="online-view active" data-panel="profile">
+          <div class="profile-grid">
+            <div>
+              <span>Nickname</span>
+              <strong id="profileNickname">-</strong>
+            </div>
+            <div>
+              <span>Rank</span>
+              <strong id="profileRank">Bronze</strong>
+            </div>
+            <div>
+              <span>XP</span>
+              <strong id="profileXp">0</strong>
+              <div class="xp-track"><div id="profileXpFill"></div></div>
+            </div>
+            <div>
+              <span>W / L</span>
+              <strong id="profileRecord">0 / 0</strong>
+            </div>
+            <div>
+              <span>K / D</span>
+              <strong id="profileKd">0 / 0</strong>
+            </div>
+            <div>
+              <span>Favorite</span>
+              <strong id="profileWeapon">Rifle</strong>
+            </div>
+            <div>
+              <span>Clan</span>
+              <strong id="profileClan">None</strong>
+            </div>
+            <div>
+              <span>Cosmetic</span>
+              <strong id="profileCosmetic">Factory</strong>
+            </div>
+            <div>
+              <span>K/D Ratio</span>
+              <strong id="profileKdRatio">0.00</strong>
+            </div>
+            <div>
+              <span>Win Rate</span>
+              <strong id="profileWinRate">0%</strong>
+            </div>
+          </div>
+          <div class="match-history">
+            <span>Match History</span>
+            <p id="profileMatchHistory">No recorded matches yet.</p>
+          </div>
+          <button id="logoutButton" type="button" class="secondary">Logout</button>
+        </section>
+
+        <section class="online-view" data-panel="matchmaking">
+          <div class="queue-row">
+            <button id="casualQueueButton" type="button">Casual TDM</button>
+            <button id="bombQueueButton" type="button">Plant the Bomb</button>
+            <button id="customRoomButton" type="button">Custom Room</button>
+            <button id="leaveQueueButton" type="button" class="secondary">Leave Queue</button>
+          </div>
+          <p id="queueStatus">Not queued.</p>
+          <div class="map-select-panel">
+            <label>
+              Match map
+              <select id="matchmakingMapSelect"></select>
+            </label>
+            <div>
+              <strong id="matchmakingMapName">Foundry</strong>
+              <span id="matchmakingMapMode">Bomb / Arena</span>
+            </div>
+          </div>
+          <div class="chat-box">
+            <div id="lobbyMessages"></div>
+            <form id="lobbyChatForm">
+              <input name="message" placeholder="Global lobby chat">
+              <button type="submit">Send</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="online-view" data-panel="friends">
+          <div id="friendsTools"></div>
+        </section>
+
+        <section class="online-view" data-panel="clan">
+          <div id="clanTools"></div>
+        </section>
+
+        <section class="online-view" data-panel="room">
+          <div id="customRoomTools"></div>
+        </section>
+
+        <section class="online-view" data-panel="store">
+          <div id="storeTools"></div>
+        </section>
+
+        <section class="online-view" data-panel="inventory">
+          <div id="inventoryTools"></div>
+        </section>
+
+        <section class="online-view" data-panel="leaderboard">
+          <div id="leaderboardList" class="leaderboard-list"></div>
+        </section>
+
+        <section class="online-view" data-panel="settings">
+          <form id="settingsForm" class="settings-form">
+            <label>
+              Favorite weapon
+              <select name="favoriteWeapon">
+                <option>Rifle</option>
+                <option>Pistol</option>
+                <option>Sniper</option>
+              </select>
+            </label>
+            <label>
+              Team role
+              <select name="teamPosition">
+                <option>Entry</option>
+                <option>Support</option>
+                <option>Sniper</option>
+                <option>IGL</option>
+                <option>Flex</option>
+              </select>
+            </label>
+            <label>
+              Master volume
+              <input id="settingsMasterVolume" name="masterVolume" type="range" min="0" max="1" step="0.01" value="0.65" />
+            </label>
+            <button type="submit">Save Profile Settings</button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section id="mainMenu" class="menu-panel lobby-panel">
+      <div class="lobby-hero">
+        <div class="brand-lockup">
+          <p class="eyebrow">Competitive tactical prototype</p>
+          <h1>Fusebreak Factory</h1>
+        </div>
+
+        <div class="lobby-stats">
+          <div>
+            <span>Online</span>
+            <strong id="onlineCount">1</strong>
+          </div>
+          <div>
+            <span>Queue</span>
+            <strong id="lobbyQueueStatus">Ready</strong>
+          </div>
+          <div>
+            <span>Build</span>
+            <strong>Alpha</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-grid">
+        <label>
+          Team
+          <select id="teamSelect">
+            <option value="attackers">Attackers</option>
+            <option value="defenders">Defenders</option>
+          </select>
+        </label>
+
+        <label>
+          Weapon
+          <select id="weaponSelect">
+            <option value="rifle">Rifle</option>
+            <option value="pistol">Pistol</option>
+            <option value="sniper">Sniper</option>
+          </select>
+        </label>
+
+        <label>
+          Map
+          <select id="mapSelect"></select>
+        </label>
+      </div>
+
+      <div class="map-card">
+        <canvas id="mapPreview" width="260" height="156" aria-label="Selected map preview"></canvas>
+        <div>
+          <span>Selected Map</span>
+          <strong id="selectedMapName">Foundry</strong>
+          <p id="selectedMapDescription">Compact industrial map with close combat and fast rotations.</p>
+          <small id="selectedMapMode">Bomb / Arena</small>
+        </div>
+      </div>
+
+      <div class="lobby-actions" aria-label="Main menu">
+        <button id="playButton" type="button" class="primary-action" data-play-mode="tdm">Casual Team Deathmatch</button>
+        <button id="bombPlayButton" type="button" class="primary-action defend-action" data-play-mode="bomb">Plant the Bomb</button>
+        <button id="customPlayButton" type="button">Custom Room</button>
+        <button type="button" data-lobby-view="profile">Profile</button>
+        <button type="button" data-lobby-view="friends">Friends</button>
+        <button type="button" data-lobby-view="matchmaking">Matchmaking</button>
+        <button type="button" data-lobby-view="clan">Clan</button>
+        <button type="button" data-lobby-view="store">Store</button>
+        <button type="button" data-lobby-view="inventory">Inventory</button>
+        <button type="button" data-lobby-view="leaderboard">Leaderboard</button>
+        <button type="button" data-lobby-view="settings">Settings</button>
+        <button id="exitButton" type="button">Exit</button>
+      </div>
+
+      <div class="lobby-news">
+        <strong>Factory Arena</strong>
+        <span>Fast 5v5 local testing with three routes, bomb-defuse rounds, fog toggle, spectator mode, and bot practice.</span>
+      </div>
+      <div class="front-chat">
+        <div class="front-chat-header">
+          <strong>Global Chat</strong>
+          <span>Lobby only</span>
+        </div>
+        <div id="frontLobbyMessages"></div>
+        <form id="frontLobbyChatForm">
+          <input name="message" placeholder="Say something in global lobby chat">
+          <button type="submit">Send</button>
+        </form>
+      </div>
+      <p class="menu-note" id="menuNote">WASD move. Mouse aim. Left click shoot. R reload. E plant or defuse.</p>
+    </section>
+
+    <section id="matchFlowOverlay" class="match-flow hidden" aria-live="polite">
+      <div class="match-flow-card">
+        <p class="eyebrow" id="flowEyebrow">Queue</p>
+        <h2 id="flowTitle">Searching</h2>
+        <p id="flowDetail">Preparing local 5v5 match.</p>
+        <strong id="flowCountdown"></strong>
+      </div>
+    </section>
+
+    <section id="matchSetupOverlay" class="match-setup hidden" aria-hidden="true">
+      <div class="match-setup-card">
+        <p class="eyebrow">Match Setup</p>
+        <h2 id="setupModeTitle">Team Deathmatch</h2>
+        <div class="setup-grid">
+          <label>
+            Match type
+            <select id="matchTypeSelect">
+              <option value="practice">Practice vs Bots</option>
+              <option value="casual">Casual Online</option>
+              <option value="ranked">Ranked Online</option>
+              <option value="clan">Clan War</option>
+            </select>
+          </label>
+          <label>
+            Team size
+            <select id="teamSizeSelect">
+              <option value="1">1v1</option>
+              <option value="3">3v3</option>
+              <option value="5" selected>5v5</option>
+            </select>
+          </label>
+          <label id="botDifficultyField">
+            Bot difficulty
+            <select id="setupBotDifficulty">
+              <option value="easy">Easy</option>
+              <option value="normal">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
+        </div>
+        <p id="setupHint">Practice fills open teams with bots. Online modes use real players only.</p>
+        <div class="setup-actions">
+          <button id="cancelSetupButton" type="button" class="secondary">Cancel</button>
+          <button id="confirmSetupButton" type="button">Start Match</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="roundBanner" class="round-banner hidden">
+      <h2 id="roundTitle">Round Over</h2>
+      <p id="roundReason">Result</p>
+    </section>
+
+    <aside id="scoreboardOverlay" class="scoreboard-overlay hidden">
+      <div class="scoreboard-card">
+        <div class="scoreboard-header">
+          <strong>Scoreboard</strong>
+          <span id="scoreboardSummary">0 - 0</span>
+        </div>
+        <div id="scoreboardRows" class="scoreboard-rows"></div>
+      </div>
+    </aside>
+
+    <section id="gameMenuOverlay" class="game-menu-overlay hidden" aria-hidden="true">
+      <div class="game-menu-card">
+        <p class="eyebrow">Local test menu</p>
+        <h2>Paused</h2>
+        <button id="resumeButton" type="button">Resume</button>
+        <button id="returnLobbyButton" type="button" class="secondary">Return to Lobby</button>
+        <p>Press ESC to close this menu.</p>
+      </div>
+    </section>
+
+    <aside id="hud" class="hidden">
+      <div class="hud-row top">
+        <div class="score-card attackers">
+          <span>ATK</span>
+          <strong id="atkScore">0</strong>
+        </div>
+        <div class="timer-card">
+          <span id="roundTimer">02:00</span>
+          <small id="roundState">Live</small>
+        </div>
+        <div class="score-card defenders">
+          <span>DEF</span>
+          <strong id="defScore">0</strong>
+        </div>
+      </div>
+
+      <div class="hud-row bottom">
+        <div class="status-block">
+          <span>Health</span>
+          <div class="bar"><div id="healthFill"></div></div>
+          <strong id="healthText">100</strong>
+        </div>
+
+        <div class="status-block compact">
+          <span>Ammo</span>
+          <strong id="ammoText">30 / 90</strong>
+        </div>
+
+        <div class="status-block compact">
+          <span>Weapon</span>
+          <strong id="weaponText">Rifle</strong>
+        </div>
+
+        <div class="status-block bomb">
+          <span>Bomb</span>
+          <strong id="bombText">Carrier</strong>
+          <div class="bar small"><div id="actionFill"></div></div>
+        </div>
+
+        <div class="status-block compact sound-block">
+          <span>Sound</span>
+          <button id="soundToggle" type="button" aria-pressed="false">On</button>
+        </div>
+      </div>
+
+      <canvas id="minimap" width="190" height="120" aria-label="Minimap"></canvas>
+    </aside>
+  </main>
+
+  <script src="mapGenerator.js"></script>
+  <script src="game.js"></script>
+  <script src="lobbySystems.js"></script>
+  <script src="authClient.js"></script>
+</body>
+</html>
